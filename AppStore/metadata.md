@@ -6,7 +6,7 @@ Everything entered in App Store Connect for the first release, kept here as the 
 ## App Information
 
 - **Name:** Cloudy: File Management
-- **Subtitle (30):** Pick what stays on your Mac
+- **Subtitle (30):** Choose what stays downloaded
 - **Bundle ID:** fm.beard.Cloudy (Mac)
 - **SKU:** Cloudy
 - **Primary category:** Utilities
@@ -22,7 +22,9 @@ Everything entered in App Store Connect for the first release, kept here as the 
 - **App Compliance (China mainland):** Security Assessment: No. AI Generated or Synthetic Content: No. Both are
   answered on the App Compliance page (no API) and a new app cannot be submitted until they are.
 - **Apple ID:** 6840383578 (https://apps.apple.com/app/id6840383578 once released)
-- **Status:** 1.0 (build 1) and 1.0.1 (build 2) were each withdrawn before review; 1.1 (build 3) was submitted on 2026-12-09
+- **Status:** 1.0 (build 1) and 1.0.1 (build 2) were each withdrawn before review. 1.1 (build 3) was rejected on
+  2026-12-11 under guideline 5.2.5 for "Mac" in the subtitle (it was "Pick what stays on your Mac"), and resubmitted
+  the same day with the new subtitle. Keep Apple product names (Mac, iCloud) out of the name and subtitle.
 
 ## Version Information (1.1, the first release)
 
