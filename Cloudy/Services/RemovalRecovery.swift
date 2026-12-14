@@ -104,17 +104,25 @@ struct RemovalRecovery {
 
     static func eligibility(from status: String) -> Eligibility {
         // This text format isn't a stable API. Missing or duplicate flags must fail closed.
-        let expected = ["isKeepDownloaded": "0;", "isDownloaded": "1;", "isUploaded": "1;",
-                        "isDownloading": "0;", "isUploading": "0;", "isSyncPaused": "0;",
-                        "hasUnresolvedConflicts": "0;"]
-        var seen = Set<String>()
-        for line in status.split(separator: "\n") {
+        let expected: [Substring: Substring] = [
+            "isKeepDownloaded": "0;", "isDownloaded": "1;", "isUploaded": "1;",
+            "isDownloading": "0;", "isUploading": "0;", "isSyncPaused": "0;",
+            "hasUnresolvedConflicts": "0;"
+        ]
+        var seen = Set<Substring>()
+        var result = Eligibility.ready
+        for line in status.split(whereSeparator: \.isNewline) {
+            // Recognise the field before validating its syntax so a conflicting
+            // "isKeepDownloaded=1;" can't be mistaken for an unrelated line.
+            let key = line.split(maxSplits: 1) { !$0.isLetter && !$0.isNumber && $0 != "_" }.first
+            guard let key, let value = expected[key] else { continue }
             let parts = line.split(whereSeparator: \.isWhitespace)
-            guard let key = parts.first.map(String.init), let value = expected[key] else { continue }
-            guard parts.count == 3, parts[1] == "=", seen.insert(key).inserted else { return .unavailable }
-            guard parts[2] == value else { return .skip }
+            guard parts.count == 3, parts[0] == key, parts[1] == "=",
+                  parts[2] == "0;" || parts[2] == "1;", seen.insert(key).inserted
+            else { return .unavailable }
+            if parts[2] != value { result = .skip }
         }
-        return seen.count == expected.count ? .ready : .unavailable
+        return seen.count == expected.count ? result : .unavailable
     }
 
     private static func evictDownload(_ url: URL) -> Bool {

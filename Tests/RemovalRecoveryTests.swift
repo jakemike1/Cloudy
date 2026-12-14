@@ -28,27 +28,40 @@ struct RemovalRecoveryTests {
                       "hasUnresolvedConflicts = 0;"]
         let status = fields.joined(separator: "\n    ")
         precondition(RemovalRecovery.eligibility(from: status) == .ready)
+        precondition(RemovalRecovery.eligibility(from: status + "\nisUploadedByOtherDevice = 0;") == .ready)
         for field in fields {
-            let opposite = String(field.dropLast(2)) + (field.hasSuffix("1;") ? "0;" : "1;")
-            let changed = status.replacingOccurrences(of: field, with: opposite)
+            let key = field.prefix { $0 != " " }
+            let opposite = field.hasSuffix("1;") ? "0;" : "1;"
+            let changed = status.replacingOccurrences(of: field, with: "\(key) = \(opposite)")
+            let unknown = status.replacingOccurrences(of: field, with: "\(key) = unknown;")
             let missing = status.replacingOccurrences(of: field, with: "")
-            precondition(RemovalRecovery.eligibility(from: changed) != .ready)
-            precondition(RemovalRecovery.eligibility(from: missing) != .ready)
-            precondition(RemovalRecovery.eligibility(from: status + "\n" + field) != .ready)
+            precondition(RemovalRecovery.eligibility(from: changed) == .skip)
+            precondition(RemovalRecovery.eligibility(from: unknown) == .unavailable)
+            precondition(RemovalRecovery.eligibility(from: missing) == .unavailable)
+            for duplicate in [field, "\(key)=\(opposite)", "\(key): \(opposite)"] {
+                precondition(RemovalRecovery.eligibility(from: status + "\n" + duplicate) == .unavailable)
+                precondition(RemovalRecovery.eligibility(from: duplicate + "\n" + status) == .unavailable)
+            }
         }
 
         let item = URL(fileURLWithPath: "/fixture/example.txt")
         var recovery = RemovalRecovery(enabled: false)
+        var checks = 0
         var commands = 0
         func retry(_ failure: RemovalFailure, package: Bool = false,
                    status: RemovalRecovery.Eligibility = .ready, verified: Bool = true) -> Bool {
-            recovery.retry(item, failure: failure, isPackage: package, check: { _ in status },
+            recovery.retry(item, failure: failure, isPackage: package, check: { _ in checks += 1; return status },
                            evict: { _ in commands += 1; return true }, verify: { _ in verified })
         }
         precondition(!retry(.blocked))
         recovery = RemovalRecovery(enabled: true)
         for failure in [RemovalFailure.unsynced, .busy, .other] { precondition(!retry(failure)) }
         precondition(!retry(.blocked, package: true))
+        precondition(checks == 0)
+        let ambiguous = RemovalRecovery.eligibility(from: status + "\nisKeepDownloaded=1;")
+        for _ in 0..<100 { precondition(!retry(.blocked, status: ambiguous)) }
+        precondition(checks == 2 && commands == 0)
+        recovery = RemovalRecovery(enabled: true)
         precondition(!retry(.blocked, status: .skip))
         precondition(commands == 0)
         precondition(retry(.blocked) && commands == 1)
